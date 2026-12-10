@@ -219,6 +219,9 @@ final class Settings_Page {
 			case 'lines':
 				echo '<textarea class="large-text" rows="' . ( 'lines' === $field['type'] ? 5 : 3 ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '">' . esc_textarea( (string) $value ) . '</textarea>';
 				break;
+			case 'embed':
+				echo '<textarea class="large-text code" rows="8" spellcheck="false" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" placeholder="' . esc_attr( '<iframe src="https://api.leadconnectorhq.com/widget/form/…"></iframe> <script src="https://link.msgsndr.com/js/form_embed.js"></script>' ) . '">' . esc_textarea( (string) $value ) . '</textarea>';
+				break;
 			case 'checkbox':
 				echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0">';
 				echo '<label><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1" ' . checked( ! empty( $value ), true, false ) . '> ' . esc_html__( 'Enabled', 'xlights-elementor-widgets' ) . '</label>';

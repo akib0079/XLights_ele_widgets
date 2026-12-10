@@ -31,7 +31,7 @@ final class Settings {
 	 * Settings schema grouped by admin tab.
 	 *
 	 * Field keys:
-	 *  - type: text|textarea|lines|email|emails|url|tel|color|font|media|select|checkbox|number|secret
+	 *  - type: text|textarea|lines|email|emails|url|tel|color|font|media|select|checkbox|number|secret|embed
 	 *  - group: optional sub-heading on the settings screen.
 	 *  - approval: true marks values that need client confirmation before publication.
 	 *
@@ -174,6 +174,12 @@ final class Settings {
 			'leads'     => array(
 				'label'  => __( 'Leads & Form', 'xlights-elementor-widgets' ),
 				'fields' => array(
+					'form_embed'          => array(
+						'type'        => 'embed',
+						'label'       => __( 'GoHighLevel form embed code', 'xlights-elementor-widgets' ),
+						'default'     => '',
+						'description' => __( 'Paste the full embed code of a GoHighLevel (LeadConnector) form: the <iframe> and its <script>. When this is filled, that form replaces the built-in quote form everywhere on the site (Contact, Commercial, Quote Form widgets and shortcodes) and the hero quick-quote cards link straight to it. Leads then go to GoHighLevel, so the recipient and email settings below no longer apply. Leave empty to use the built-in form.', 'xlights-elementor-widgets' ),
+					),
 					'lead_recipients'     => array(
 						'type'        => 'emails',
 						'label'       => __( 'Lead notification recipients', 'xlights-elementor-widgets' ),
@@ -848,9 +854,99 @@ final class Settings {
 				return \XLights\Frontend\Typography::sanitize( $value );
 			case 'secret':
 				return trim( sanitize_text_field( $value ) );
+			case 'embed':
+				return self::sanitize_embed( $value, true );
 			case 'text':
 			default:
 				return sanitize_text_field( $value );
 		}
+	}
+
+	/**
+	 * Hosts whose scripts any administrator may embed (GoHighLevel / LeadConnector).
+	 * Scripts from other hosts need the unfiltered_html capability.
+	 *
+	 * @return string[]
+	 */
+	public static function embed_script_hosts() {
+		return (array) apply_filters( 'xlights_embed_script_hosts', array( 'msgsndr.com', 'leadconnectorhq.com', 'gohighlevel.com' ) );
+	}
+
+	/**
+	 * Clean a third-party form embed: keep only https iframes, external scripts
+	 * (no inline code) and wrapper divs.
+	 *
+	 * @param string $value   Raw embed code.
+	 * @param bool   $on_save True when saving (applies the script host check).
+	 * @return string Empty when no https iframe remains.
+	 */
+	public static function sanitize_embed( $value, $on_save = false ) {
+		$value = trim( (string) $value );
+		if ( '' === $value ) {
+			return '';
+		}
+		$allowed = array(
+			'iframe' => array(
+				'src'             => true,
+				'style'           => true,
+				'id'              => true,
+				'class'           => true,
+				'title'           => true,
+				'width'           => true,
+				'height'          => true,
+				'loading'         => true,
+				'allow'           => true,
+				'allowfullscreen' => true,
+				'frameborder'     => true,
+				'scrolling'       => true,
+				'data-*'          => true,
+			),
+			'script' => array(
+				'src'   => true,
+				'type'  => true,
+				'async' => true,
+				'defer' => true,
+			),
+			'div'    => array(
+				'id'     => true,
+				'class'  => true,
+				'style'  => true,
+				'data-*' => true,
+			),
+		);
+		$clean = wp_kses( $value, $allowed, array( 'https' ) );
+
+		// External scripts only: drop inline code and scripts without an https src.
+		$trusted = ! $on_save || current_user_can( 'unfiltered_html' );
+		$hosts   = self::embed_script_hosts();
+		$clean   = (string) preg_replace_callback(
+			'#<script\b([^>]*)>.*?(?:</script>|\z)#is',
+			static function ( $m ) use ( $trusted, $hosts ) {
+				if ( ! preg_match( '#\bsrc\s*=\s*(["\'])(https://[^"\']+)\1#i', $m[1], $src ) ) {
+					return '';
+				}
+				if ( ! $trusted ) {
+					$host = strtolower( (string) wp_parse_url( $src[2], PHP_URL_HOST ) );
+					$ok   = false;
+					foreach ( $hosts as $allowed_host ) {
+						$allowed_host = strtolower( $allowed_host );
+						if ( $host === $allowed_host || substr( $host, -strlen( '.' . $allowed_host ) ) === '.' . $allowed_host ) {
+							$ok = true;
+							break;
+						}
+					}
+					if ( ! $ok ) {
+						return '';
+					}
+				}
+				return '<script' . $m[1] . '></script>';
+			},
+			$clean
+		);
+
+		if ( ! preg_match( '#<iframe\b[^>]*\bsrc\s*=\s*(["\'])https://#i', $clean ) ) {
+			return '';
+		}
+		return trim( $clean );
 	}
 }

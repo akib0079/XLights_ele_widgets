@@ -98,6 +98,12 @@ final class Quote_Form_Handler {
 	 * @return string
 	 */
 	public static function render_form( array $args = array() ) {
+		$embed = self::external_form();
+		if ( '' !== $embed ) {
+			\XLights\Frontend\Assets::enqueue();
+			return '<div class="xl-form-embed">' . $embed . '</div>';
+		}
+
 		$args = wp_parse_args(
 			$args,
 			array(
@@ -126,6 +132,22 @@ final class Quote_Form_Handler {
 		);
 		include XLIGHTS_PATH . 'templates/partials/quote-form.php';
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The external (GoHighLevel) form embed that replaces the built-in form, or ''.
+	 *
+	 * @return string Sanitized embed markup.
+	 */
+	public static function external_form() {
+		return Settings::sanitize_embed( (string) Settings::get( 'form_embed', '' ) );
+	}
+
+	/**
+	 * @return bool True when an external form replaces the built-in one.
+	 */
+	public static function uses_external_form() {
+		return '' !== self::external_form();
 	}
 
 	/**

@@ -71,10 +71,29 @@ $string_line = 'yes' === $data['string_line'] ? '<div class="xl-string" aria-hid
 
 // Quick estimate card: a plain GET form that opens step 1 of the quote form prefilled.
 $estimate = '';
-if ( 'media' === $layout && isset( $data['estimate'] ) && 'yes' === $data['estimate'] ) {
+$has_card = 'media' === $layout && isset( $data['estimate'] ) && 'yes' === $data['estimate'];
+$eid      = $has_card ? $ctx->id( 'estimate' ) : '';
+if ( $has_card && \XLights\Forms\Quote_Form_Handler::uses_external_form() ) {
+	// An external (GoHighLevel) form asks for everything itself, so the card
+	// becomes a plain link to it instead of collecting fields it would drop.
+	$card_text = trim( (string) $data['estimate_text'] );
+	if ( __( 'Three short steps. We will follow up to arrange a consultation.', 'xlights-elementor-widgets' ) === $card_text ) {
+		$card_text = __( 'Share a few details and we will follow up to arrange a consultation.', 'xlights-elementor-widgets' );
+	}
+	ob_start();
+	?>
+	<div class="xl-estimate xl-estimate--link" role="group" aria-labelledby="<?php echo esc_attr( $eid . '-title' ); ?>" data-xl-reveal>
+		<h2 class="xl-estimate__title" id="<?php echo esc_attr( $eid . '-title' ); ?>"><?php echo Html::text( $data['estimate_title'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+		<?php if ( '' !== $card_text ) : ?>
+			<p class="xl-estimate__text"><?php echo Html::text( $card_text ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+		<?php endif; ?>
+		<a class="xl-btn xl-btn--primary xl-btn--block" href="<?php echo esc_url( Tokens::url( '{quote_url}' ) ); ?>"><span><?php echo Html::text( $data['estimate_button'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span><?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+	</div>
+	<?php
+	$estimate = (string) ob_get_clean();
+} elseif ( $has_card ) {
 	$services = \XLights\Sections\Components\Hero::estimate_services();
 	$chosen   = isset( $data['estimate_service'], $services[ $data['estimate_service'] ] ) ? $data['estimate_service'] : '';
-	$eid      = $ctx->id( 'estimate' );
 	// A GET form replaces the action's query string, so carry it over as hidden
 	// fields (plain permalinks: ?page_id=12#quote).
 	$action = Tokens::url( '{quote_url}' );

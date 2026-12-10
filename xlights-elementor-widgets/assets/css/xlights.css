@@ -3803,6 +3803,14 @@
 	display: block;
 }
 
+/* External (GoHighLevel) form embed: the provider's script sets the height. */
+.xl-root .xl-form-embed iframe {
+	display: block;
+	width: 100%;
+	min-height: 520px;
+	border: 0;
+}
+
 .xl-root .xl-form__fields {
 	display: grid;
 	gap: 1.25rem;
