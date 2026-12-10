@@ -111,6 +111,7 @@ Identity of this dealer website. Values are reused everywhere through tokens suc
 
 | Setting | Default | What it does |
 |---|---|---|
+| **GoHighLevel form embed code** | — | Paste the GoHighLevel (LeadConnector) form embed (the `<iframe>` and its `<script>`). When filled, it replaces the built-in quote form on every page and in every Quote Form widget or shortcode, and hero quick-quote cards become a button to it. Leads then go to GoHighLevel, so the recipient and email settings below no longer apply. Only https iframes and external scripts are kept; scripts from hosts other than GoHighLevel need the `unfiltered_html` capability. Empty = built-in form. |
 | **Lead notification recipients** | info@xlightsled.com | Comma-separated list. |
 | **Email "From" name** | — |  |
 | **Email "From" address** | — | Must be an address your SMTP provider is allowed to send from. Leave blank to use the WordPress default. |
